@@ -1,26 +1,36 @@
+"""
+RSA Secure Communication Project.
+This script allows user input to demonstrate real-time encryption.
+"""
+
 import random
 
 # --- STEP 1: HELPER MATH FUNCTIONS ---
 
 def gcd(a, b):
+    """Calculate the Greatest Common Divisor."""
     while b:
         a, b = b, a % b
     return a
 
 def is_prime(n):
-    if n < 2: return False
+    """Check if a number is prime."""
+    if n < 2:
+        return False
     for i in range(2, int(n**0.5) + 1):
-        if n % i == 0: return False
+        if n % i == 0:
+            return False
     return True
 
 def generate_prime(start, end):
+    """Generate a random prime number in a range."""
     p = random.randint(start, end)
     while not is_prime(p):
         p = random.randint(start, end)
     return p
 
 def mod_inverse(e, phi):
-    # Extended Euclidean Algorithm for modular inverse
+    """Calculate the modular multiplicative inverse."""
     def egcd(a, b):
         if b == 0:
             return (1, 0, a)
@@ -35,77 +45,58 @@ def mod_inverse(e, phi):
 # --- STEP 2: RSA CORE LOGIC ---
 
 def generate_keys():
-    # Pick two prime numbers
-    p = generate_prime(50, 100)
-    q = generate_prime(50, 100)
+    """Generate public and private key pairs."""
+    # Using small primes for demonstration; larger primes are used in real RSA
+    p = generate_prime(100, 200)
+    q = generate_prime(100, 200)
     while p == q:
-        q = generate_prime(50, 100)
+        q = generate_prime(100, 200)
         
     n = p * q
     phi = (p - 1) * (q - 1)
     
-    # Choose a safe public exponent e. Prefer 65537 when possible.
-    preferred_es = [65537, 257, 17, 5, 3]
-    e = None
-    for cand in preferred_es:
-        if cand < phi and gcd(cand, phi) == 1:
-            e = cand
-            break
-
-    if e is None:
-        e = random.randrange(2, phi)
+    e = 65537  # Common public exponent
+    if gcd(e, phi) != 1:
+        e = random.randrange(1, phi)
         while gcd(e, phi) != 1:
-            e = random.randrange(2, phi)
-
-    # Calculate private key d (retry if inverse not found)
+            e = random.randrange(1, phi)
+        
     d = mod_inverse(e, phi)
-    if d is None:
-        # fallback: try finding another e
-        for attempt in range(1000):
-            e = random.randrange(2, phi)
-            if gcd(e, phi) != 1:
-                continue
-            d = mod_inverse(e, phi)
-            if d is not None:
-                break
-        else:
-            raise ValueError("Failed to find modular inverse for e")
-
-    return ((e, n), (d, n))  # (Public, Private)
+    return ((e, n), (d, n))
 
 def encrypt(message, public_key):
+    """Encrypt a string message using the public key."""
     e, n = public_key
-    # Convert each char to its ASCII number and apply (m^e) % n
     cipher = [pow(ord(char), e, n) for char in message]
     return cipher
 
 def decrypt(cipher, private_key):
+    """Decrypt a list of integers back to a string using the private key."""
     d, n = private_key
-    # Apply (c^d) % n and convert back to char
     message = "".join([chr(pow(char, d, n)) for char in cipher])
     return message
 
-# --- STEP 3: SIMULATING THE COMMUNICATION ---
-
-def run_simulation():
-    print("--- 🔐 SECURE COMMUNICATION SYSTEM 🔐 ---")
-    
-    # 1. Entity B generates keys and sends public key to Entity A
-    print("\n[Entity B]: Generating keys...")
-    public_key, private_key = generate_keys()
-    print(f"Public Key (Sent to A): {public_key}")
-    # Private key is kept secret and not printed in normal runs
-    
-    # 2. Entity A writes a message and encrypts it
-    print("\n[Entity A]: Preparing secret message...")
-    message = input("Enter the secret message to send: ")
-    encrypted_msg = encrypt(message, public_key)
-    print(f"Encrypted Data being sent: {encrypted_msg}")
-    
-    # 3. Entity B receives and decrypts
-    print("\n[Entity B]: Data received! Decrypting...")
-    decrypted_msg = decrypt(encrypted_msg, private_key)
-    print(f"Final Decrypted Message: {decrypted_msg}")
+# --- STEP 3: INTERACTIVE SIMULATION ---
 
 if __name__ == "__main__":
-    run_simulation()
+    print("--- 🔐 RSA SECURE MESSAGING SIMULATOR 🔐 ---")
+    
+    # 1. Setup
+    pub_key, priv_key = generate_keys()
+    print(f"\n[SYSTEM] Keys generated.")
+    print(f"Public Key (e, n): {pub_key}")
+    
+    # 2. User Input
+    user_message = input("\n[ENTITY A] Type your secret message: ")
+    
+    # 3. Encryption
+    encrypted = encrypt(user_message, pub_key)
+    print(f"\n[TRANSIT] Encrypted message being sent:")
+    print(encrypted)
+    
+    # 4. Decryption
+    print("\n[ENTITY B] Received message. Decrypting...")
+    decrypted = decrypt(encrypted, priv_key)
+    print(f"Decrypted Message: {decrypted}")
+    
+    print("\n--- 🛡️ COMMUNICATION SECURE ---")
